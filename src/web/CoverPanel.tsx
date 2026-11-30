@@ -16,7 +16,8 @@ interface Props {
 }
 const initial = { ...DEFAULT_ARTICLE_COVER_CONTROLS };
 
-// 封面缩略图由服务端按当前标题渲染；并发 2、按样式与标题缓存，避免面板打开时一次压满服务。
+// 封面缩略图由服务端按当前标题渲染；串行排队并做有界 LRU 缓存，淘汰时回收 Object URL。
+const THUMB_CACHE_MAX = 48;
 const thumbCache = new Map<string, Promise<string>>();
 const thumbQueue: (() => void)[] = [];
 let thumbActive = 0;
@@ -36,9 +37,30 @@ async function renderWithRetry(request: () => Promise<Response>) {
     }
   }
 }
+function evictThumbCache() {
+  while (thumbCache.size >= THUMB_CACHE_MAX) {
+    const oldestKey = thumbCache.keys().next().value;
+    if (oldestKey === undefined) break;
+    const evicted = thumbCache.get(oldestKey);
+    thumbCache.delete(oldestKey);
+    evicted?.then(url => URL.revokeObjectURL(url), () => {});
+  }
+}
 function thumbnail(key: string, request: () => Promise<Response>) {
-  if (!thumbCache.has(key)) thumbCache.set(key, queueThumb(() => renderWithRetry(request)).catch(error => { thumbCache.delete(key); throw error; }));
-  return thumbCache.get(key)!;
+  const cached = thumbCache.get(key);
+  if (cached) {
+    // 命中时刷新 LRU 顺序。
+    thumbCache.delete(key);
+    thumbCache.set(key, cached);
+    return cached;
+  }
+  evictThumbCache();
+  const pending = queueThumb(() => renderWithRetry(request)).catch(error => {
+    if (thumbCache.get(key) === pending) thumbCache.delete(key);
+    throw error;
+  });
+  thumbCache.set(key, pending);
+  return pending;
 }
 
 function CoverThumb({ cacheKey, request }: { cacheKey: string; request: (() => Promise<Response>) | null }) {
@@ -142,7 +164,12 @@ export const CoverPanel = forwardRef<CoverPanelHandle, Props>(function CoverPane
 
   const articlePresets = presets.filter(preset => preset.slot === "article_cover");
   const myTemplates = templates.filter(template => template.schemaVersion === 1 || template.slot === "article_cover");
-  const previewTitle = title.trim() || "文章标题";
+  const rawPreviewTitle = title.trim() || "文章标题";
+  const [previewTitle, setPreviewTitle] = useState(rawPreviewTitle);
+  useEffect(() => {
+    const timer = setTimeout(() => setPreviewTitle(rawPreviewTitle), 500);
+    return () => clearTimeout(timer);
+  }, [rawPreviewTitle]);
   const presetRequest = (preset: TypesetConfig) => () => apiResponse("/cover-templates/preview", "POST", JSON.stringify({ title: previewTitle, config: preset }), true);
   const savedRequest = (template: CoverTemplate) => () => template.schemaVersion === 2
     ? apiResponse("/cover-templates/preview", "POST", JSON.stringify({ title: previewTitle, config: template.config }), true)

@@ -14,6 +14,8 @@ import { previewRoutes } from "./routes/previews";
 import { authRoutes } from "./routes/auth";
 import { configurationRoutes } from "./routes/configuration";
 
+const BASELINE_CSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'";
+
 export function createApp(config: AppConfig, sql: Database) {
   if (config.authMode === "oauth" && !config.oauth) throw new Error("OAuth mode requires configured provider");
   const app = new Hono<AppEnv>();
@@ -21,8 +23,10 @@ export function createApp(config: AppConfig, sql: Database) {
     c.header("X-Content-Type-Options", "nosniff");
     c.header("Referrer-Policy", "same-origin");
     c.header("X-Frame-Options", "DENY");
+    if (config.appOrigin.startsWith("https:")) c.header("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
     if (c.req.path.startsWith("/api/")) c.header("Cache-Control", "no-store");
     await next();
+    if (!c.res.headers.has("Content-Security-Policy")) c.res.headers.set("Content-Security-Policy", BASELINE_CSP);
   });
   app.use("/api/*", async (c, next) => bodyLimit({ maxSize: /^\/api\/assets(?:\/body)?\/?$/.test(c.req.path) ? 6 * 1024 * 1024 : 2_100_000 })(c, next));
   app.use("/api/*", async (c, next) => {

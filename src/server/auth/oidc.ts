@@ -8,13 +8,16 @@ const maxResponseBytes = 64 * 1024;
  * 只信任 HTTPS（或显式回环 HTTP）的绝对地址：不允许凭据、query 与 fragment。
  * 回环判定沿用既有 APP_ORIGIN 规则，避免把任意明文地址当成受信身份源。
  */
-export function parseTrustedUrl(value: string, label: string): URL {
+export function parseTrustedUrl(value: string, label: string, options: { allowLoopbackHttp?: boolean } = {}): URL {
   let url: URL;
   try { url = new URL(value); } catch { throw new Error(`${label} must be an absolute URL`); }
   if (!["http:", "https:"].includes(url.protocol)) throw new Error(`${label} must be an HTTPS URL`);
   if (url.username || url.password) throw new Error(`${label} must not contain credentials`);
   if (url.search || url.hash) throw new Error(`${label} must not contain a query or a fragment`);
-  if (url.protocol === "http:" && !loopbackHosts.includes(url.hostname)) throw new Error(`${label} must be an HTTPS URL (HTTP is only allowed for an explicit loopback host)`);
+  if (url.protocol === "http:") {
+    if (options.allowLoopbackHttp === false) throw new Error(`${label} must be an HTTPS URL`);
+    if (!loopbackHosts.includes(url.hostname)) throw new Error(`${label} must be an HTTPS URL (HTTP is only allowed for an explicit loopback host)`);
+  }
   return url;
 }
 
@@ -52,19 +55,22 @@ async function readDiscoveryJson(url: string): Promise<unknown> {
  * 缺失的字段返回 undefined，由调用方决定是显式配置还是启动失败。
  */
 export async function discoverOidcEndpoints(issuer: string): Promise<Partial<OidcEndpoints>> {
-  const url = `${issuer}/.well-known/openid-configuration`;
+  const expectedIssuer = normalizeIssuer(issuer);
+  const allowLoopbackHttp = expectedIssuer.startsWith("http://");
+  const url = `${expectedIssuer}/.well-known/openid-configuration`;
   const body = await readDiscoveryJson(url);
   if (!body || typeof body !== "object") throw new Error(`OIDC discovery document at ${url} is not an object`);
   const document = body as Record<string, unknown>;
-  if (typeof document.issuer === "string" && document.issuer) {
-    let advertised = "";
-    try { advertised = normalizeIssuer(document.issuer); } catch { advertised = ""; }
-    if (!advertised || advertised !== normalizeIssuer(issuer)) throw new Error(`OIDC discovery issuer mismatch for ${issuer}`);
+  if (typeof document.issuer !== "string" || !document.issuer) {
+    throw new Error(`OIDC discovery document at ${url} is missing issuer`);
   }
+  let advertised = "";
+  try { advertised = normalizeIssuer(document.issuer); } catch { advertised = ""; }
+  if (!advertised || advertised !== expectedIssuer) throw new Error(`OIDC discovery issuer mismatch for ${issuer}`);
   const read = (field: string, label: string) => {
     const value = document[field];
     if (typeof value !== "string" || !value) return undefined;
-    parseTrustedUrl(value, label);
+    parseTrustedUrl(value, label, { allowLoopbackHttp });
     return value;
   };
   return {

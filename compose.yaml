@@ -5,7 +5,7 @@ services:
     # 默认直接用已发布的公开镜像；拉不到时 compose 会自动退回本地构建。
     # 镜像引用必须是**完整 registry 路径**：裸名字会被 Docker 当成 Docker Hub 的官方镜像去拉，
     # 那样等于把部署交给一个可能被他人抢注的命名空间。
-    image: ${APP_IMAGE:-ghcr.io/k7airos/wx-publish-studio:0.7.2}
+    image: ${APP_IMAGE:-ghcr.io/k7airos/wx-publish-studio:0.8.0}
     restart: unless-stopped
     ports:
       - "127.0.0.1:${APP_PORT:-18889}:18889"
@@ -53,9 +53,9 @@ services:
   worker:
     # Worker 镜像由 zzhub-pipeline 仓库随自己的版本发布；这里的默认值是本栈验证过的版本。
     # 想始终追新把 PIPELINE_WORKER_IMAGE 指到 :latest；源码构建回退固定在默认版本对应的提交。
-    image: ${PIPELINE_WORKER_IMAGE:-ghcr.io/k7airos/wx-pipeline-worker:0.24.1}
+    image: ${PIPELINE_WORKER_IMAGE:-ghcr.io/k7airos/wx-pipeline-worker:0.25.0}
     build:
-      context: https://github.com/k7airos/zzhub-pipeline.git#e54634ff36619cb6646d71903413b6951104b48a
+      context: https://github.com/k7airos/zzhub-pipeline.git#40207cdb6555953c19673321bc220672d59ebe17
       dockerfile: services/cloud-worker/Dockerfile
     restart: unless-stopped
     environment:
@@ -77,9 +77,9 @@ services:
   relay:
     # 微信中转：同栈自带（模式 A）或使用外部中转（模式 B）。
     # 镜像由 bun-wx-server 仓库随自己的版本发布；默认值是本栈验证过的版本，追新可把 RELAY_IMAGE 指到 :latest。
-    image: ${RELAY_IMAGE:-ghcr.io/k7airos/wx-relay:0.2.2}
+    image: ${RELAY_IMAGE:-ghcr.io/k7airos/wx-relay:0.3.0}
     build:
-      context: https://github.com/k7airos/bun-wx-server.git#3a9864cbb8971ca676259d05f5f937d1f2e842bc
+      context: https://github.com/k7airos/bun-wx-server.git#720ee1e285c9fbe639edd0f384f25673579a29b6
       dockerfile: Dockerfile
     restart: unless-stopped
     # 模式 B（.env 里填了 ZZHUB_WX_BASE_URL）由 .env 的派生变量把副本数置 0，中转不启动。
@@ -92,6 +92,9 @@ services:
       # 仅模式 A 需要：中转的生产模式必须显式配置 JWT_SECRET；模式 B 下中转不启动，此值不使用。
       # 模式 B 时 RELAY_MODE 非空，这里的取值只是占位，中转容器不会被创建。
       JWT_SECRET: ${RELAY_MODE:-${RELAY_JWT_SECRET:?Set RELAY_JWT_SECRET (the bundled relay requires it)}}
+      # 可选：纯静态令牌中转模式（RELAY_ONLY=1 + WX_RELAY_TOKEN），可跳过 scripts/relay-init.sh。
+      RELAY_ONLY: ${RELAY_ONLY:-0}
+      WX_RELAY_TOKEN: ${WX_RELAY_TOKEN:-}
       # 幂等去重的保留时长（秒），默认 24 小时。模式 B 用自己的中转时在那边配同名变量。
       WX_IDEMPOTENCY_TTL_SECONDS: ${WX_IDEMPOTENCY_TTL_SECONDS:-86400}
     volumes:

@@ -6,9 +6,9 @@
       "name": "publishing-studio",
       "dependencies": {
         "@akairos/design": "^1.0.0",
-        "@akairos/myno": "0.4.5",
-        "@akairos/pipeline": "0.23.1",
-        "@akairos/typeset-studio": "0.4.1",
+        "@akairos/myno": "0.4.8",
+        "@akairos/pipeline": "0.25.0",
+        "@akairos/typeset-studio": "0.5.1",
         "@milkdown/crepe": "7.22.3",
         "@milkdown/kit": "7.22.3",
         "@napi-rs/canvas": "1.0.11",
@@ -37,13 +37,13 @@
   "packages": {
     "@akairos/design": ["@akairos/design@1.0.0", "", {}, "sha512-M9tm1Eo/vjgtXGN+I1TN2xOfrJQaW+4Or8fYQsLDHr6UxbIEXq5L4kBSq/nR7QAPOVf0/LMKJgqf4GLqxNmRqA=="],
 
-    "@akairos/milkdown-article-plugins": ["@akairos/milkdown-article-plugins@0.1.7", "", { "dependencies": { "remark-highlight-mark": "^1.4.0" }, "peerDependencies": { "@milkdown/kit": "^7.0.0" } }, "sha512-YJVblf0aW/Z8qmuXUrHDaI1oKJrdsGt3E2Sg8ohC8xyosx8WQ6MhCi3t7zhb8KoRUslf52gitqE7ouzMYfaO7A=="],
+    "@akairos/milkdown-article-plugins": ["@akairos/milkdown-article-plugins@0.1.8", "", { "dependencies": { "remark-highlight-mark": "^1.4.0" }, "peerDependencies": { "@milkdown/kit": "^7.0.0" } }, "sha512-q2dgu01oX4Ri8Awt5yp+iRhmwIs/egK9MOEY1ExgUVP8mtO/1MmOM08zwYyWoBfR2fswZnylbPy3N3EE3flnqw=="],
 
-    "@akairos/myno": ["@akairos/myno@0.4.5", "", { "dependencies": { "@akairos/milkdown-article-plugins": "^0.1.3", "juice": "^12.2.0", "postcss-selector-parser": "7.1.6" }, "peerDependencies": { "@milkdown/crepe": "^7.21.2", "@milkdown/kit": "^7.21.2" } }, "sha512-IEcnu4FuUhf0JiRA0xNqI+o96oLy3oDx4ApQt0bCBhH9kDBujebryJjkNoKCPziVZ4lTt+PfcE03hYVgl1u8Xg=="],
+    "@akairos/myno": ["@akairos/myno@0.4.8", "", { "dependencies": { "@akairos/milkdown-article-plugins": "^0.1.8", "juice": "^12.2.0", "postcss-selector-parser": "7.1.6" }, "peerDependencies": { "@milkdown/crepe": "^7.21.2", "@milkdown/kit": "^7.21.2" } }, "sha512-6y0m1HUuylsRgevefOs4epY4HtSv8oMjux6qaUz1w+rlA11zDc8p0hF2l/6tpIPvGYemmzbr4omb/4kIocNREQ=="],
 
-    "@akairos/pipeline": ["@akairos/pipeline@0.23.1", "", { "dependencies": { "@akairos/milkdown-article-plugins": "^0.1.6", "@akairos/myno": "0.4.1", "@akairos/typeset-studio": "0.4.0", "@chenglou/pretext": "0.0.8", "image-size": "^2.0.2", "pngjs": "^7.0.0", "remark": "^15.0.1", "zod": "^4.4.2" }, "optionalDependencies": { "@napi-rs/canvas": "^0.1.97", "cos-nodejs-sdk-v5": "^2.15.4" }, "bin": { "zzp": "src/cli.ts", "zzhub-pipeline": "src/cli.ts" } }, "sha512-e59XVTcN9mcqb/JwT9HU+LI4sur9Y49hQ7IXGkNrd1PU1N0+f/4aIXwpFWgKNDxglr0idWT/8twss15DP4NRzA=="],
+    "@akairos/pipeline": ["@akairos/pipeline@0.25.0", "", { "dependencies": { "@akairos/milkdown-article-plugins": "^0.1.8", "@akairos/myno": "0.4.8", "@akairos/typeset-studio": "0.5.1", "@chenglou/pretext": "0.0.8", "@happy-dom/global-registrator": "21.0.3", "happy-dom": "21.0.3", "image-size": "^2.0.2", "pngjs": "^7.0.0", "remark": "^15.0.1", "zod": "^4.4.2" }, "optionalDependencies": { "@napi-rs/canvas": "^0.1.97", "cos-nodejs-sdk-v5": "^2.15.4" }, "bin": { "zzp": "src/cli.ts", "zzhub-pipeline": "src/cli.ts" } }, "sha512-C+rUn5oLGZfw3GUI9SXcGEoe+1siBxbfiT7reyxAeJ3EHZSjSJ+pScNmN117YTUCM4oPGX0CB4uOhgUYevOdwg=="],
 
-    "@akairos/typeset-studio": ["@akairos/typeset-studio@0.4.1", "", { "dependencies": { "@chenglou/pretext": "^0.0.8", "@napi-rs/canvas": "^1.0.10", "hono": "^4.7.4", "lucide-react": "^1.16.0", "react": "^19.0.0", "react-dom": "^19.0.0" } }, "sha512-sM2DD8t/ZSU5ihu6FZcCB/PbMka133T/Acn1qxJyeBnAFq/cErkDjd2o4tnKzSLLhT0FiydRMCYCQJO6HG2k7w=="],
+    "@akairos/typeset-studio": ["@akairos/typeset-studio@0.5.1", "", { "dependencies": { "@chenglou/pretext": "^0.0.8", "@napi-rs/canvas": "^1.0.10", "hono": "^4.7.4", "lucide-react": "^1.16.0", "react": "^19.0.0", "react-dom": "^19.0.0" }, "bin": { "typeset": "dist/lib/cli.js" } }, "sha512-EtaTt8Qct09tZTV/k5m35ZvM6MbLXfXO415AbA0Ho65UssrWQ5pMX68LjOcppJz5RddwWDbrmILFeDb+pJtuTg=="],
 
     "@babel/code-frame": ["@babel/code-frame@7.29.7", "", { "dependencies": { "@babel/helper-validator-identifier": "^7.29.7", "js-tokens": "^4.0.0", "picocolors": "^1.1.1" } }, "sha512-Aup7aUOfpbAUg2ROOJN6Iw5f9DMBlzu0mIkm/malLQFN/YQgO48wCj0Kxa3sEHJvPVFg7siR+qRInwXd2qhQKw=="],
 
@@ -949,13 +949,7 @@
 
     "zwitch": ["zwitch@2.0.4", "", {}, "sha512-bXE4cR/kVZhKZX/RjPEflHaKVhUVl85noU3v6b8apfQEc1x4A+zBxjZ4lN8LqGd6WZ3dl98pY4o717VFmoPp+A=="],
 
-    "@akairos/pipeline/@akairos/myno": ["@akairos/myno@0.4.1", "", { "dependencies": { "@akairos/milkdown-article-plugins": "^0.1.3", "juice": "^12.2.0" }, "peerDependencies": { "@milkdown/crepe": "^7.21.2", "@milkdown/kit": "^7.21.2" } }, "sha512-6z+W667eO3dfh6Sod609trOcyqXISQWSOUJXd3OExrUK+ic5Z8gAPOBIplv+Pt65yHnJI15BlXZt3eXg/dAptA=="],
-
-    "@akairos/pipeline/@akairos/typeset-studio": ["@akairos/typeset-studio@0.4.0", "", { "dependencies": { "@chenglou/pretext": "^0.0.8", "@napi-rs/canvas": "^1.0.10", "hono": "^4.7.4", "lucide-react": "^1.16.0", "react": "^19.0.0", "react-dom": "^19.0.0" } }, "sha512-xw8QxsFbbqhWbiXC+BZ8y2q2tpVwpk0YDkpku7SyCZqOHxgESAZKbrWxtS3N0XYQTTXvexHcYiSsTlqWwmQxJQ=="],
-
     "@akairos/pipeline/@napi-rs/canvas": ["@napi-rs/canvas@0.1.100", "", { "optionalDependencies": { "@napi-rs/canvas-android-arm64": "0.1.100", "@napi-rs/canvas-darwin-arm64": "0.1.100", "@napi-rs/canvas-darwin-x64": "0.1.100", "@napi-rs/canvas-linux-arm-gnueabihf": "0.1.100", "@napi-rs/canvas-linux-arm64-gnu": "0.1.100", "@napi-rs/canvas-linux-arm64-musl": "0.1.100", "@napi-rs/canvas-linux-riscv64-gnu": "0.1.100", "@napi-rs/canvas-linux-x64-gnu": "0.1.100", "@napi-rs/canvas-linux-x64-musl": "0.1.100", "@napi-rs/canvas-win32-arm64-msvc": "0.1.100", "@napi-rs/canvas-win32-x64-msvc": "0.1.100" } }, "sha512-xglYA6q3XO5P3BNJYxVZ1IV7DLVjp1Py6nwag88YntrS+3vKHyYcMqXVS4ZztJmwz2uGvz1FWhI/4LgbR5uQDA=="],
-
-    "@akairos/typeset-studio/lucide-react": ["lucide-react@1.57.0", "", { "peerDependencies": { "@types/react": "*", "react": "^16.5.1 || ^17.0.0 || ^18.0.0 || ^19.0.0" }, "optionalPeers": ["@types/react"] }, "sha512-bXFZEucYhAzLD62Jse76AbTR6LiSLTn3Tqir2f1n8rZrWAdLodYy7jnRZSPIT89dRLk/IseMOUWG82wJtTyTTw=="],
 
     "@milkdown/components/nanoid": ["nanoid@6.0.2", "", { "bin": { "nanoid": "bin/nanoid.js" } }, "sha512-hIvVOb9Qr1p/9CNNLOe0OlWvgx/ziTsVwKN/GDSsuArN2K0wDiafP3s0SWmsm7o2BdnyS8Z9Z64NFBUbn6ziBg=="],
 
@@ -982,10 +976,6 @@
     "parse5/entities": ["entities@6.0.1", "", {}, "sha512-aN97NXWF6AWBTahfVOIrB/NShkzi5H7F9r1s9mD3cDj4Ko5f2qhhVoYMibXF7GlLveb/D2ioWay8lxI97Ven3g=="],
 
     "web-resource-inliner/htmlparser2": ["htmlparser2@9.1.0", "", { "dependencies": { "domelementtype": "^2.3.0", "domhandler": "^5.0.3", "domutils": "^3.1.0", "entities": "^4.5.0" } }, "sha512-5zfg6mHUoaer/97TxnGpxmbR7zJtPwIYFMZ/H5ucTlPZhKvtum05yiPK3Mgai3a0DyVxv7qYqoweaEd2nrYQzQ=="],
-
-    "@akairos/pipeline/@akairos/typeset-studio/@napi-rs/canvas": ["@napi-rs/canvas@1.0.11", "", { "optionalDependencies": { "@napi-rs/canvas-android-arm64": "1.0.11", "@napi-rs/canvas-darwin-arm64": "1.0.11", "@napi-rs/canvas-darwin-x64": "1.0.11", "@napi-rs/canvas-linux-arm-gnueabihf": "1.0.11", "@napi-rs/canvas-linux-arm64-gnu": "1.0.11", "@napi-rs/canvas-linux-arm64-musl": "1.0.11", "@napi-rs/canvas-linux-riscv64-gnu": "1.0.11", "@napi-rs/canvas-linux-x64-gnu": "1.0.11", "@napi-rs/canvas-linux-x64-musl": "1.0.11", "@napi-rs/canvas-win32-arm64-msvc": "1.0.11", "@napi-rs/canvas-win32-x64-msvc": "1.0.11" } }, "sha512-vt5tog1cr+QKadIddGe+3LrcX0EmjEd0izF717Uwf92mBmgYfq2XRmL2r4bZU40spB69exxhrBn9I91HYEr/7w=="],
-
-    "@akairos/pipeline/@akairos/typeset-studio/lucide-react": ["lucide-react@1.57.0", "", { "peerDependencies": { "@types/react": "*", "react": "^16.5.1 || ^17.0.0 || ^18.0.0 || ^19.0.0" }, "optionalPeers": ["@types/react"] }, "sha512-bXFZEucYhAzLD62Jse76AbTR6LiSLTn3Tqir2f1n8rZrWAdLodYy7jnRZSPIT89dRLk/IseMOUWG82wJtTyTTw=="],
 
     "@akairos/pipeline/@napi-rs/canvas/@napi-rs/canvas-android-arm64": ["@napi-rs/canvas-android-arm64@0.1.100", "", { "os": "android", "cpu": "arm64" }, "sha512-hjhCKhntPv9+t4ckHymdx0phYNcVW+GKQR6Lzw2zE+pOVjOplSmtx9nNNknTjbEDLcuLZqA1y8ufKg1XfgftzQ=="],
 

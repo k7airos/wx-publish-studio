@@ -216,10 +216,14 @@ function Editor({ initial, store, toast, confirm }: { initial: Document; store: 
     return saved;
   };
 
+  const onPublishDocumentUpdated = (updated: Document) => {
+    if (updated.id === docRef.current.id && updated.revision > docRef.current.revision) setDoc(updated);
+  };
+
   async function publish() {
     // 已有进行中、待确认或已完成的发布时，按钮直接回到那一步，而不是重新开始。
     if (publishState.jobId) {
-      store.publish({ documentId: docRef.current.id, title: effectiveTitle, jobId: publishState.jobId, prepare: prepareForPublish });
+      store.publish({ documentId: docRef.current.id, title: effectiveTitle, jobId: publishState.jobId, prepare: prepareForPublish, onDocumentUpdated: onPublishDocumentUpdated });
       return;
     }
     if (!store.accounts.some(account => account.active)) {
@@ -234,7 +238,7 @@ function Editor({ initial, store, toast, confirm }: { initial: Document; store: 
       try { await saveConfiguration(); } catch { return; }
       setPanel(null);
     }
-    store.publish({ documentId: docRef.current.id, title: effectiveTitle, prepare: prepareForPublish });
+    store.publish({ documentId: docRef.current.id, title: effectiveTitle, prepare: prepareForPublish, onDocumentUpdated: onPublishDocumentUpdated });
   }
 
   const busy = locked || panelBusy || uploading > 0;

@@ -95,7 +95,7 @@ export async function refreshJob(sql: Database, client: PipelineClient, row: any
 }
 
 // 初次插入者独占发送；跨外部边界保留 owner/account 锁，让 pause/release 明确线性化。
-export async function dispatchNewJob(sql: Database, config: AppConfig, row: any) {
+export async function dispatchNewJob(sql: Database, config: AppConfig, row: any, workerHealth?: any) {
   const client = new PipelineClient(config); const accounts = new AccountStore(sql, config);
   return sql.begin(async transaction => {
     await lockOwner(transaction as Database, row.owner_id, false);
@@ -114,10 +114,12 @@ export async function dispatchNewJob(sql: Database, config: AppConfig, row: any)
     }
     try {
       const input = frozenInput(current);
-      await client.requireLookup();
-      if (input.operation === "preview") await client.requirePreview();
-      if (input.articleStyle) await client.requireArticleStyle(input.articleStyle.schemaVersion);
-      if (input.coverSnapshot) await client.requireCover(input.coverSnapshot.schemaVersion);
+      await client.requireCapabilities({
+        lookup: true,
+        preview: input.operation === "preview",
+        ...(input.articleStyle ? { articleStyleVersion: input.articleStyle.schemaVersion } : {}),
+        ...(input.coverSnapshot ? { coverVersion: input.coverSnapshot.schemaVersion } : {}),
+      }, workerHealth);
       const credential = await new AccountStore(transaction as Database, config).credentials(row.owner_id, row.account_id, row.account_revision);
       await client.register(credential);
       await transaction`UPDATE accounts SET synced_revision=${credential.revision!},synced_at=now() WHERE id=${account.id}`;

@@ -3,6 +3,8 @@ import remarkParse from "remark-parse";
 import remarkGfm from "remark-gfm";
 import { toMarkdown } from "mdast-util-to-markdown";
 import { createHash, randomUUID } from "node:crypto";
+import { lookup as dnsLookup } from "node:dns/promises";
+import { isIP } from "node:net";
 import type { Root, Image, ImageReference, Definition, Nodes } from "mdast";
 import type { Database } from "../db/schema";
 import type { AppConfig } from "../config";
@@ -47,9 +49,107 @@ function imageNodes(body: string) {
   return { found, unresolved };
 }
 
+function isPrivateIpv4Parts(a: number, b: number, c: number, d: number): boolean {
+  if ([a, b, c, d].some(n => !Number.isInteger(n) || n < 0 || n > 255)) return true;
+  if (a === 0 || a === 10 || a === 127) return true;
+  if (a === 100 && b >= 64 && b <= 127) return true; // CGNAT 100.64.0.0/10
+  if (a === 169 && b === 254) return true; // link-local & cloud metadata 169.254.0.0/16
+  if (a === 172 && b >= 16 && b <= 31) return true; // RFC1918 172.16.0.0/12
+  if (a === 192 && b === 0 && c === 0) return true; // 192.0.0.0/24
+  if (a === 192 && b === 168) return true; // RFC1918 192.168.0.0/16
+  if (a === 198 && (b === 18 || b === 19)) return true; // benchmarking 198.18.0.0/15
+  if (a >= 224) return true; // multicast & reserved/broadcast
+  return false;
+}
+
+function parseIpv6Groups(address: string): number[] | null {
+  const bare = address.replace(/^\[|\]$/g, "").split("%")[0]!.toLowerCase();
+  const halves = bare.split("::");
+  if (halves.length > 2) return null;
+  const expandSide = (side: string): number[] | null => {
+    if (!side) return [];
+    const parts = side.split(":");
+    const groups: number[] = [];
+    for (let i = 0; i < parts.length; i++) {
+      const part = parts[i]!;
+      if (part.includes(".")) {
+        if (i !== parts.length - 1) return null;
+        const octets = part.split(".").map(Number);
+        if (octets.length !== 4 || octets.some(n => !Number.isInteger(n) || n < 0 || n > 255)) return null;
+        groups.push((octets[0]! << 8) | octets[1]!, (octets[2]! << 8) | octets[3]!);
+      } else {
+        if (!/^[a-f\d]{1,4}$/.test(part)) return null;
+        groups.push(parseInt(part, 16));
+      }
+    }
+    return groups;
+  };
+  const left = expandSide(halves[0]!);
+  if (!left) return null;
+  if (halves.length === 1) return left.length === 8 ? left : null;
+  const right = expandSide(halves[1]!);
+  if (!right) return null;
+  const missing = 8 - left.length - right.length;
+  if (missing < 1) return null;
+  return [...left, ...new Array<number>(missing).fill(0), ...right];
+}
+
+/** 拦截回环、私网、链路本地、云元数据、CGNAT、ULA 与保留段 IP，防 DNS 重绑定 SSRF。 */
+export function isPrivateOrReservedIp(address: string): boolean {
+  const bare = address.replace(/^\[|\]$/g, "").split("%")[0]!;
+  const version = isIP(bare);
+  if (version === 4) {
+    const [a, b, c, d] = bare.split(".").map(Number);
+    return isPrivateIpv4Parts(a!, b!, c!, d!);
+  }
+  if (version === 6) {
+    const groups = parseIpv6Groups(bare);
+    if (!groups) return true;
+    const isAllZero = groups.every(g => g === 0);
+    if (isAllZero) return true; // ::
+    if (groups.slice(0, 7).every(g => g === 0) && groups[7] === 1) return true; // ::1
+    // IPv4-mapped ::ffff:0:0/96
+    if (groups.slice(0, 5).every(g => g === 0) && groups[5] === 0xffff) {
+      return isPrivateIpv4Parts(groups[6]! >> 8, groups[6]! & 0xff, groups[7]! >> 8, groups[7]! & 0xff);
+    }
+    // NAT64 well-known prefix 64:ff9b::/96
+    if (groups[0] === 0x0064 && groups[1] === 0xff9b && groups.slice(2, 6).every(g => g === 0)) {
+      return isPrivateIpv4Parts(groups[6]! >> 8, groups[6]! & 0xff, groups[7]! >> 8, groups[7]! & 0xff);
+    }
+    // NAT64 local-use 64:ff9b:1::/48
+    if (groups[0] === 0x0064 && groups[1] === 0xff9b && groups[2] === 0x0001) return true;
+    // Discard-only 100::/64
+    if (groups[0] === 0x0100 && groups[1] === 0 && groups[2] === 0 && groups[3] === 0) return true;
+    // ULA fc00::/7
+    if ((groups[0]! & 0xfe00) === 0xfc00) return true;
+    // Link-local fe80::/10
+    if ((groups[0]! & 0xffc0) === 0xfe80) return true;
+    // Multicast ff00::/8
+    if ((groups[0]! & 0xff00) === 0xff00) return true;
+    return false;
+  }
+  return true;
+}
+
+export type HostnameLookup = (hostname: string) => Promise<{ address: string; family: number }[]>;
+const defaultLookup: HostnameLookup = hostname => dnsLookup(hostname, { all: true });
+
+export async function assertPublicHostname(hostname: string, lookup: HostnameLookup = defaultLookup): Promise<void> {
+  const bare = hostname.replace(/^\[|\]$/g, "");
+  if (isIP(bare)) {
+    if (isPrivateOrReservedIp(bare)) throw new PreviewError("body_image_import_failed");
+    return;
+  }
+  let records: { address: string; family: number }[];
+  try { records = await lookup(bare); } catch { throw new PreviewError("body_image_import_failed"); }
+  if (!records.length || records.some(record => isPrivateOrReservedIp(record.address))) {
+    throw new PreviewError("body_image_import_failed");
+  }
+}
+
 export class DocumentImages {
   private assets: BodyAssetStore;
-  constructor(private sql: Database, private config: AppConfig) { this.assets = new BodyAssetStore(sql, config.dataDir); }
+  constructor(private sql: Database, private config: AppConfig, private lookup: HostnameLookup = defaultLookup) { this.assets = new BodyAssetStore(sql, config.dataDir); }
 
   private assetId(source: string) {
     if (assetPath.test(source)) return assetPath.exec(source)![1]!;
@@ -88,6 +188,7 @@ export class DocumentImages {
 
   private async download(source: string, owner: string) {
     if (!this.allowed(source, owner)) throw new PreviewError("body_image_requires_replacement");
+    await assertPublicHostname(new URL(source).hostname, this.lookup);
     let response: Response;
     try { response = await fetch(source, { redirect: "error", signal: AbortSignal.timeout(15_000) }); }
     catch { throw new PreviewError("body_image_import_failed"); }

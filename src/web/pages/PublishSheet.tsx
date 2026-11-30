@@ -13,6 +13,7 @@ export interface PublishRequest {
   title: string;
   jobId?: string;
   prepare?: () => Promise<Document>;
+  onDocumentUpdated?: (doc: Document) => void;
 }
 
 type Step = "account" | "generating" | "review" | "publishing" | "done" | "attention" | "failed";
@@ -52,7 +53,11 @@ export function PublishSheet({ request, store, onClose, onWorking }: { request: 
     setWorking(true); setError("");
     try {
       let saved = await request.prepare();
-      if (forceRevision) saved = await api<Document>(`/documents/${saved.id}/revision`, "POST", { expectedRevision: saved.revision });
+      if (forceRevision) {
+        saved = await api<Document>(`/documents/${saved.id}/revision`, "POST", { expectedRevision: saved.revision });
+        request.onDocumentUpdated?.(saved);
+        void store.refresh();
+      }
       const created = await api<Job>("/previews", "POST", { documentId: saved.id, revision: saved.revision, accountId: account });
       // 同一版内容的上一份预览已关闭时，开启新版本重新生成一次。
       if (created.status === "failed" && !forceRevision) return generate(account, true);

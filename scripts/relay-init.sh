@@ -44,16 +44,17 @@ read_env() {
 
 # 写入 .env 的某个键（存在则替换，不存在则追加）。
 write_env() {
-  local key="$1" value="$2" tmp
-  tmp="$(mktemp)"
+  local key="$1" value="$2" dir tmp
+  dir="$(dirname "$env_file")"
+  tmp="$(umask 077 && mktemp "${dir}/.env.tmp.XXXXXX")"
   RELAY_KEY="$key" RELAY_VALUE="$value" awk '
     BEGIN { k = ENVIRON["RELAY_KEY"]; v = ENVIRON["RELAY_VALUE"]; seen = 0 }
     index($0, k "=") == 1 { if (!seen) { print k "=" v; seen = 1 } next }
     { print }
     END { if (!seen) print k "=" v }
   ' "$env_file" > "$tmp"
+  chmod 600 "$tmp" 2>/dev/null || true
   mv "$tmp" "$env_file"
-  chmod 600 "$env_file" 2>/dev/null || true
 }
 
 # 模式判定：ZZHUB_WX_BASE_URL 留空 = 模式 A（同栈自带中转）。
@@ -94,9 +95,9 @@ if [ -z "$password" ]; then
   note "已生成中转管理员口令并写入 ${env_file} 的 RELAY_ADMIN_PASSWORD，请自行妥善保管。"
 fi
 
-# 1. 创建管理员。重复执行会被中转拒绝，属正常情况。
+# 1. 创建管理员。重复执行会被中转拒绝，属正常情况。口令经环境变量传入，不出现在命令行参数里。
 note "创建中转管理员（${username}）……"
-init_output="$("${compose[@]}" exec -T relay blog-wx-bun-service init-admin --username "$username" --password "$password" 2>&1 || true)"
+init_output="$("${compose[@]}" exec -T -e INIT_ADMIN_PASSWORD="$password" relay blog-wx-bun-service init-admin --username "$username" 2>&1 || true)"
 if printf '%s' "$init_output" | grep -q "已初始化"; then
   note "中转管理员已存在，跳过创建（沿用已有口令）。"
 else

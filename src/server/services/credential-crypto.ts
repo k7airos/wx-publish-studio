@@ -21,12 +21,17 @@ export class CredentialCrypto {
 
   decrypt(accountId: string, revision: number, value: string): AccountSecret {
     try {
-      const [version, iv, tag, ciphertext] = value.split(".");
-      if (version !== "v1") throw new Error();
-      const decipher = createDecipheriv("aes-256-gcm", this.key, Buffer.from(iv, "base64"));
+      const parts = value.split(".");
+      if (parts.length !== 4) throw new Error();
+      const [version, ivText, tagText, ciphertextText] = parts;
+      if (version !== "v1" || !ivText || !tagText || !ciphertextText) throw new Error();
+      const iv = Buffer.from(ivText, "base64");
+      const tag = Buffer.from(tagText, "base64");
+      if (iv.length !== 12 || tag.length !== 16) throw new Error();
+      const decipher = createDecipheriv("aes-256-gcm", this.key, iv, { authTagLength: 16 });
       decipher.setAAD(Buffer.from(`${accountId}:${revision}`));
-      decipher.setAuthTag(Buffer.from(tag, "base64"));
-      return JSON.parse(Buffer.concat([decipher.update(Buffer.from(ciphertext, "base64")), decipher.final()]).toString("utf8"));
+      decipher.setAuthTag(tag);
+      return JSON.parse(Buffer.concat([decipher.update(Buffer.from(ciphertextText, "base64")), decipher.final()]).toString("utf8"));
     } catch { throw new Error("credential_decryption_failed"); }
   }
 }

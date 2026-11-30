@@ -1,6 +1,6 @@
 {
   "name": "wx-publish-studio",
-  "version": "0.7.2",
+  "version": "0.8.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -16,9 +16,9 @@
   },
   "dependencies": {
     "@akairos/design": "^1.0.0",
-    "@akairos/myno": "0.4.5",
-    "@akairos/pipeline": "0.23.1",
-    "@akairos/typeset-studio": "0.4.1",
+    "@akairos/myno": "0.4.8",
+    "@akairos/pipeline": "0.25.0",
+    "@akairos/typeset-studio": "0.5.1",
     "@milkdown/crepe": "7.22.3",
     "@milkdown/kit": "7.22.3",
     "@napi-rs/canvas": "1.0.11",

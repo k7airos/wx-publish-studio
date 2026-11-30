@@ -18,5 +18,7 @@ COPY src/server ./src/server
 COPY migrations ./migrations
 # 随镜像分发本项目许可与第三方许可声明，满足许可随附义务。
 COPY LICENSE THIRD_PARTY_NOTICES.md ./
+RUN mkdir -p /data && chown -R bun:bun /data /app
 ENV NODE_ENV=production APP_HOST=0.0.0.0 PORT=18889 PUBLISHING_DATA_DIR=/data
+USER bun
 CMD ["bun", "run", "src/server/index.ts"]

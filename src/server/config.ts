@@ -64,6 +64,8 @@ export interface AppConfig {
   selfProvision?: boolean;
   /** 客户可见文案的部署形态：neutral 为开源自托管默认，hosted 为线上托管部署的原有文案。 */
   copyMode?: "neutral" | "hosted";
+  /** 仅用于单元测试关闭认证限流。 */
+  disableRateLimit?: boolean;
 }
 
 // 部署密钥仅在服务端载入；旧账号文件只用于显式的一次性迁移。

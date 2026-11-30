@@ -8,6 +8,7 @@ import { BodyAssetStore } from "../src/server/services/body-asset-store";
 
 const owner = OWNER_ID; const id = randomUUID();
 const config = { appOrigin: "http://127.0.0.1:18889", bodyImageSources: [{ origin: "https://img.example.com", pathPrefix: "/owner/" }] } as AppConfig;
+const publicLookup = async () => [{ address: "93.184.216.34", family: 4 }];
 
 test("AST image scans and rewrites leave code, shared definitions, captions and neighboring metadata intact", async () => {
   const body = '前文\n\n<!-- myno-image-ratio:v1 0.50 -->\n\n![描述](https://img.example.com/owner/image.png "原图注")\n\n![引用描述][shared]\n\n[普通链接][shared]\n\n[shared]: https://img.example.com/owner/image.png "引用图注"\n\n```md\n![代码图](https://foreign.invalid/a.png)\n```\n\n`![行内代码](other)`\n';
@@ -20,7 +21,7 @@ test("AST image scans and rewrites leave code, shared definitions, captions and 
     savedBody = values[0]; return [{ id, revision: 2, body: savedBody }];
   };
   Object.assign(sql, { begin: (run: (transaction: Database) => unknown) => run(sql as unknown as Database) });
-  const images = new DocumentImages(sql as unknown as Database, config);
+  const images = new DocumentImages(sql as unknown as Database, config, publicLookup);
   const assetId = randomUUID(); const assetUrl = `/api/assets/body/${assetId}`;
   const source = createCanvas(20, 10); const bytes = await source.encode("png");
   const originalFetch = globalThis.fetch; const originalSave = BodyAssetStore.prototype.persist;
@@ -56,7 +57,7 @@ test("whole import failure and compare-and-save conflict do not overwrite the or
     return text.startsWith("SELECT") ? [{ id, revision: 1, body }] : (++updates, []);
   };
   Object.assign(sql, { begin: (run: (transaction: Database) => unknown) => run(sql as unknown as Database) });
-  const images = new DocumentImages(sql as unknown as Database, config);
+  const images = new DocumentImages(sql as unknown as Database, config, publicLookup);
   const originalFetch = globalThis.fetch; const originalSave = BodyAssetStore.prototype.persist;
   const source = createCanvas(20, 10); const bytes = await source.encode("png");
   let calls = 0;

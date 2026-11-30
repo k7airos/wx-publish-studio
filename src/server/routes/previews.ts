@@ -26,7 +26,7 @@ export function previewRoutes(sql: Database, config: AppConfig) {
     const created = await createJob(sql, config, owner, input, true); let row = created.row;
     if (row.operation !== "preview") return c.json({ error: "job_operation_conflict", job: jobDto(row) }, 409);
     if (row.simulated !== (config.simulation === true)) return c.json({ error: "execution_environment_mismatch" }, 409);
-    row = created.inserted ? await dispatchNewJob(sql, config, row) : await refreshJob(sql, client, row);
+    row = created.inserted ? await dispatchNewJob(sql, config, row, created.workerHealth) : await refreshJob(sql, client, row);
     return c.json(jobDto(row), created.inserted ? 201 : 200);
   });
 

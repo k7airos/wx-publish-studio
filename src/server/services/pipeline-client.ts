@@ -46,15 +46,30 @@ export class PipelineClient {
 
   submit(input: DraftInput) { return this.request("/v1/jobs", "POST", input); }
 
-  async requireArticleStyle(version = 1) {
-    const health = await this.request("/health");
-    if (!Array.isArray(health.capabilities?.articleStyleSchemaVersions) || !health.capabilities.articleStyleSchemaVersions.includes(version)) throw new PipelineError("worker_article_style_unsupported");
+  health(): Promise<any> { return this.request("/health"); }
+
+  async requireCapabilities(options: { lookup?: boolean; preview?: boolean; discard?: boolean; articleStyleVersion?: number; coverVersion?: number }, preloaded?: any) {
+    const health = preloaded ?? await this.health();
+    if (options.lookup && health.capabilities?.jobLookupByIdempotencyKey !== true) throw new PipelineError("worker_lookup_unsupported");
+    if (options.preview && (!Array.isArray(health.capabilities?.articleSnapshotSchemaVersions) || !health.capabilities.articleSnapshotSchemaVersions.includes(1)
+      || health.capabilities.previewConfirm !== true || health.capabilities.bodyAssetUpload !== true)) throw new PipelineError("worker_preview_unsupported");
+    if (options.articleStyleVersion !== undefined && (!Array.isArray(health.capabilities?.articleStyleSchemaVersions) || !health.capabilities.articleStyleSchemaVersions.includes(options.articleStyleVersion))) {
+      throw new PipelineError("worker_article_style_unsupported");
+    }
+    if (options.coverVersion !== undefined && (!Array.isArray(health.capabilities?.coverSnapshotSchemaVersions) || !health.capabilities.coverSnapshotSchemaVersions.includes(options.coverVersion)
+      || options.coverVersion === 1 && (!Array.isArray(health.capabilities?.articleCoverFonts) || !health.capabilities.articleCoverFonts.some((font: any) => font.id === ARTICLE_COVER_FONT.id && font.sha256 === ARTICLE_COVER_FONT.sha256)))) {
+      throw new PipelineError("worker_cover_unsupported");
+    }
+    if (options.discard && health.capabilities?.previewDiscard !== true) throw new PipelineError("worker_preview_discard_unsupported");
+    return health;
   }
 
-  async requireCover(version = 1) {
-    const health = await this.request("/health");
-    if (!Array.isArray(health.capabilities?.coverSnapshotSchemaVersions) || !health.capabilities.coverSnapshotSchemaVersions.includes(version)
-      || version === 1 && (!Array.isArray(health.capabilities?.articleCoverFonts) || !health.capabilities.articleCoverFonts.some((font: any) => font.id === ARTICLE_COVER_FONT.id && font.sha256 === ARTICLE_COVER_FONT.sha256))) throw new PipelineError("worker_cover_unsupported");
+  async requireArticleStyle(version = 1, preloaded?: any) {
+    await this.requireCapabilities({ articleStyleVersion: version }, preloaded);
+  }
+
+  async requireCover(version = 1, preloaded?: any) {
+    await this.requireCapabilities({ coverVersion: version }, preloaded);
   }
 
   get(id: string) { return this.request(`/v1/jobs/${encodeURIComponent(id)}`); }
@@ -68,15 +83,12 @@ export class PipelineClient {
     try { return await response.json(); } catch { throw new PipelineError("worker_result_unknown"); }
   }
 
-  async requirePreview() {
-    const health = await this.request("/health");
-    if (!Array.isArray(health.capabilities?.articleSnapshotSchemaVersions) || !health.capabilities.articleSnapshotSchemaVersions.includes(1)
-      || health.capabilities.previewConfirm !== true || health.capabilities.bodyAssetUpload !== true) throw new PipelineError("worker_preview_unsupported");
+  async requirePreview(preloaded?: any) {
+    await this.requireCapabilities({ preview: true }, preloaded);
   }
 
-  async requireLookup() {
-    const health = await this.request("/health");
-    if (health.capabilities?.jobLookupByIdempotencyKey !== true) throw new PipelineError("worker_lookup_unsupported");
+  async requireLookup(preloaded?: any) {
+    await this.requireCapabilities({ lookup: true }, preloaded);
   }
 
   async uploadAsset(asset: { identity: { sha256: string; contentType: string; byteLength: number }; bytes: Buffer }) {
@@ -89,9 +101,8 @@ export class PipelineClient {
     if (result.sha256 !== asset.identity.sha256 || result.contentType !== asset.identity.contentType || result.byteLength !== asset.identity.byteLength) throw new PipelineError("worker_asset_unavailable");
   }
 
-  async requireDiscard() {
-    const health = await this.request("/health");
-    if (health.capabilities?.previewDiscard !== true) throw new PipelineError("worker_preview_discard_unsupported");
+  async requireDiscard(preloaded?: any) {
+    await this.requireCapabilities({ discard: true }, preloaded);
   }
 
   discard(id: string) { return this.request(`/v1/jobs/${encodeURIComponent(id)}/discard`, "POST"); }

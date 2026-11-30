@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { ARTICLE_COVER_FONT, ARTICLE_COVER_IMAGE_KEY, DEFAULT_ARTICLE_COVER_CONTROLS, createArticleCoverConfig, normalizeArticleCoverTitle, validateArticleCoverControls } from "@akairos/typeset-studio/cover";
 import { registerArticleCoverFont } from "@akairos/typeset-studio/server-font";
 import { applyTemplateImages, renderPageToPng, runTypeset } from "@akairos/typeset-studio";
@@ -116,13 +116,21 @@ export class CoverStore {
     if (template.schemaVersion === 2) {
       if (template.slot !== "article_cover" || typeof title !== "string" || !title.trim()) throw new CoverError("invalid_cover_template");
       const png = await this.previewConfig(owner, template.config, title);
+      const sha256 = createHash("sha256").update(png).digest("hex");
       let renderedAsset;
-      if (options.transaction) {
-        await requireAssetCapacity(this.sql, owner, png.length);
-        const assetId = randomUUID();
-        options.createdAssetIds?.push(assetId);
-        renderedAsset = await this.bodyAssets.persist(this.sql, owner, png, "image/png", null, assetId);
-      } else renderedAsset = await this.bodyAssets.save(owner, png, "image/png");
+      const [existing] = await this.sql`SELECT id FROM body_assets WHERE owner_id=${owner} AND sha256=${sha256} AND content_type='image/png' AND byte_length=${png.length} ORDER BY created_at DESC LIMIT 1`;
+      if (existing) {
+        try { renderedAsset = (await this.bodyAssets.get(owner, existing.id)).identity; }
+        catch { renderedAsset = undefined; }
+      }
+      if (!renderedAsset) {
+        if (options.transaction) {
+          await requireAssetCapacity(this.sql, owner, png.length);
+          const assetId = randomUUID();
+          options.createdAssetIds?.push(assetId);
+          renderedAsset = await this.bodyAssets.persist(this.sql, owner, png, "image/png", null, assetId);
+        } else renderedAsset = await this.bodyAssets.save(owner, png, "image/png");
+      }
       return createRenderedCoverSnapshot({ id, revision, name: template.name, sourceHash: canonicalHash(template.config),
         assetsHash: canonicalHash(template.assets.map(({ id, sha256, contentType, byteLength, width, height }) => ({ id, sha256, contentType, byteLength, width, height })).sort((a, b) => a.id.localeCompare(b.id))),
         fontHashes: template.fonts.map(({ id, sha256 }) => ({ id, sha256 })), titleHash: hashRenderedCoverTitle(title), renderedAsset: { id: renderedAsset.id, sha256: renderedAsset.sha256, byteLength: renderedAsset.byteLength, contentType: "image/png", width: 3350, height: 1000 } });

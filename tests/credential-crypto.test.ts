@@ -11,6 +11,12 @@ test("credential encryption authenticates account/revision and requires the orig
   expect(() => crypto.decrypt("other", 1, encrypted)).toThrow("credential_decryption_failed");
   expect(() => crypto.decrypt("account", 2, encrypted)).toThrow("credential_decryption_failed");
   expect(() => new CredentialCrypto("cd".repeat(32)).decrypt("account", 1, encrypted)).toThrow("credential_decryption_failed");
+  // Strict format validation: exact 4-part split, 12-byte IV, 16-byte auth tag.
+  const [version, iv, tag, ciphertext] = encrypted.split(".");
+  expect(() => crypto.decrypt("account", 1, `${encrypted}.extra`)).toThrow("credential_decryption_failed");
+  expect(() => crypto.decrypt("account", 1, `${version}.${iv}.${tag}`)).toThrow("credential_decryption_failed");
+  expect(() => crypto.decrypt("account", 1, `${version}.${Buffer.alloc(8).toString("base64")}.${tag}.${ciphertext}`)).toThrow("credential_decryption_failed");
+  expect(() => crypto.decrypt("account", 1, `${version}.${iv}.${Buffer.alloc(8).toString("base64")}.${ciphertext}`)).toThrow("credential_decryption_failed");
 });
 
 test("trusted browser origin is explicit and rejects paths, credentials and non-loopback HTTP", () => {

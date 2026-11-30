@@ -9,8 +9,10 @@ const config = await loadConfig();
 const sql = await openDatabase(config.databaseUrl);
 await initializeAccounts(sql, config);
 await cleanupUnreferencedAssets(sql, config.dataDir);
-// 终态任务每日清理大字段；失败只记录，不影响服务。
-const pruneJobs = () => pruneTerminalJobs(sql).catch(error => console.error("terminal job cleanup failed", error));
+// 终态任务每日清理大字段并回收已无引用的素材；失败只记录，不影响服务。
+const pruneJobs = () => pruneTerminalJobs(sql)
+  .then(() => cleanupUnreferencedAssets(sql, config.dataDir))
+  .catch(error => console.error("terminal job cleanup failed", error));
 await pruneJobs();
 setInterval(pruneJobs, 24 * 60 * 60 * 1000).unref();
 const server = Bun.serve({
